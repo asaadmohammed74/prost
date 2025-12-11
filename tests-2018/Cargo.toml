@@ -1,12 +1,9 @@
 [package]
 name = "tests-2018"
 version = "0.0.0"
-authors = [
-  "Dan Burkert <dan@danburkert.com>",
-  "Tokio Contributors <team@tokio.rs>",
-]
 publish = false
 edition = "2018"
+authors.workspace = true
 
 build = "../tests/build.rs"
 
@@ -26,15 +23,13 @@ anyhow = "1.0.1"
 cfg-if = "1"
 prost = { path = "../prost" }
 prost-types = { path = "../prost-types" }
-protobuf = { path = "../protobuf" }
 
 [dev-dependencies]
-diff = "0.1"
-prost-build = { path = "../prost-build", features = ["cleanup-markdown"] }
+prost-build = { path = "../prost-build" }
 tempfile = "3"
+protobuf = { path = "../protobuf" }
 
 [build-dependencies]
 cfg-if = "1"
-env_logger = { version = "0.10", default-features = false }
+env_logger = { version = "0.11", default-features = false }
 prost-build = { path = "../prost-build" }
-protobuf = { path = "../protobuf" }

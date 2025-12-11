@@ -10,6 +10,7 @@ cfg_if! {
 
 use std::env;
 use std::fs;
+use std::path::Path;
 use std::path::PathBuf;
 
 fn main() {
@@ -17,8 +18,8 @@ fn main() {
 
     // The source directory. The indirection is necessary in order to support the tests-2015 crate,
     // which sets the current directory to tests-2015 during build script evaluation.
-    let src = PathBuf::from("../tests/src");
-    let includes = &[src.clone()];
+    let src = Path::new("../tests/src");
+    let includes = &[src];
 
     // Generate BTreeMap fields for all messages. This forces encoded output to be consistent, so
     // that encode/decode roundtrips can use encoded output for comparison. Otherwise trying to
@@ -26,15 +27,9 @@ fn main() {
     // values.
     let mut config = prost_build::Config::new();
     config.btree_map(["."]);
-    // Tests for custom attributes
-    config.type_attribute("Foo.Bar_Baz.Foo_barBaz", "#[derive(Eq, PartialOrd, Ord)]");
-    config.type_attribute(
-        "Foo.Bar_Baz.Foo_barBaz.fuzz_buster",
-        "#[derive(Eq, PartialOrd, Ord)]",
-    );
     config.type_attribute(
         "Foo.Custom.OneOfAttrs.Msg.field",
-        "#[derive(Eq, PartialOrd, Ord)]",
+        "#[derive(PartialOrd, Ord)]",
     );
 
     config.file_descriptor_set_path(
@@ -42,7 +37,17 @@ fn main() {
             .join("file_descriptor_set.bin"),
     );
 
-    config
+    prost_build::Config::new()
+        .btree_map(["."])
+        // Tests for custom attributes
+        .type_attribute(
+            "ident_conversion.Bar_Baz.Foo_barBaz",
+            "#[derive(Eq, PartialOrd, Ord)]",
+        )
+        .type_attribute(
+            "ident_conversion.Bar_Baz.Foo_barBaz.fuzz_buster",
+            "#[derive(Eq, PartialOrd, Ord)]",
+        )
         .compile_protos(&[src.join("ident_conversion.proto")], includes)
         .unwrap();
 
@@ -51,7 +56,7 @@ fn main() {
         .compile_protos(&[src.join("nesting.proto")], includes)
         .unwrap();
 
-    config
+    prost_build::Config::new()
         .compile_protos(&[src.join("recursive_oneof.proto")], includes)
         .unwrap();
 
@@ -87,19 +92,15 @@ fn main() {
         .compile_protos(&[src.join("enum_keyword_variant.proto")], includes)
         .unwrap();
 
-    config
+    prost_build::Config::new()
         .compile_protos(&[src.join("groups.proto")], includes)
-        .unwrap();
-
-    config
-        .compile_protos(&[src.join("deprecated_field.proto")], includes)
         .unwrap();
 
     config
         .compile_protos(&[src.join("derive_copy.proto")], includes)
         .unwrap();
 
-    config
+    prost_build::Config::new()
         .compile_protos(&[src.join("default_string_escape.proto")], includes)
         .unwrap();
 
@@ -108,19 +109,19 @@ fn main() {
         .compile_protos(&[src.join("custom_debug.proto")], includes)
         .unwrap();
 
-    config
+    prost_build::Config::new()
         .compile_protos(&[src.join("result_enum.proto")], includes)
         .unwrap();
 
-    config
+    prost_build::Config::new()
         .compile_protos(&[src.join("result_struct.proto")], includes)
         .unwrap();
 
-    config
+    prost_build::Config::new()
         .compile_protos(&[src.join("option_enum.proto")], includes)
         .unwrap();
 
-    config
+    prost_build::Config::new()
         .compile_protos(&[src.join("option_struct.proto")], includes)
         .unwrap();
 
@@ -165,12 +166,19 @@ fn main() {
     prost_build::Config::new()
         .enable_type_names()
         .type_name_domain([".type_names.Foo"], "tests")
+        .type_name_domain([".type_names.Qux"], "tests-cumulative")
         .compile_protos(&[src.join("type_names.proto")], includes)
         .unwrap();
 
     prost_build::Config::new()
         .boxed("Foo.bar")
+        .boxed("Foo.oneof_field.box_qux")
+        .boxed("Foo.boxed_bar_list")
         .compile_protos(&[src.join("boxed_field.proto")], includes)
+        .unwrap();
+
+    prost_build::Config::new()
+        .compile_protos(&[src.join("oneof_name_conflict.proto")], includes)
         .unwrap();
 
     // Check that attempting to compile a .proto without a package declaration does not result in an error.

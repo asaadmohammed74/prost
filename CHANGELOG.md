@@ -1,6 +1,228 @@
+# Prost version 0.14.2
+
+_PROST!_ is a [Protocol Buffers](https://protobuf.dev/) implementation for the [Rust Language](https://www.rust-lang.org/). `prost` generates simple, idiomatic Rust code from `proto2` and `proto3` files.
+
+## ⚠️ Heads-up
+
+- Increase MSRV to 1.82 (#1356)
+- Update maintenance status to Passively Maintained (#1359)
+
+  This excerpt is from the readme:
+  > The current maintainer is not contributing new features and doesn't have the time to review new features. Bug fixes and small improvements are welcome. Feel free to contribute small and easily reviewable PRs. 
+  > 
+  > Bug fixes are still important, and security fixes will be released as soon as possible. Contact the `#prost` channel in [Tokio discord](https://discord.gg/tokio) if you feel a bug or security fix is not getting enough attention.
+  > 
+  > The maintainer expects the official `protobuf` project to release their rust library soon and expects it to be as fully featured as the C++ library. See their [source code](https://github.com/protocolbuffers/protobuf/tree/main/rust) and [crate](https://crates.io/crates/protobuf/4.33.1-release) for more information.
+
+## 🚀 Features
+
+- Configure prost path via `prost_build::Config` or `#[(prost(prost_path = "::prost")]` (#1274)
+- Support for deprecated enum and oneof fields (#1316)
+
+## 🐛 Bug Fixes
+
+- *(prost-build)* Resolve OneOf type name conflict with embedded message (#1294)
+- *(prost-build)* Avoid OneOf type collision with enums and keyword names (#1341)
+
+## 💼 Dependencies
+
+- Use `trait Error` from core (#1179)
+- *(deps)* Update protobuf to v25.8 (#1323)
+- *(deps)* Update criterion requirement from 0.6 to 0.7 (#1308)
+- *(deps)* Update petgraph to 0.8 (#1327)
+- *(deps)* Bump actions/upload-artifact from 4 to 5 (#1351)
+- *(deps)* Bump actions/checkout from 5 to 6 (#1370)
+- Bump actions/checkout to v5 (#1312)
+- Update clippy to version 1.87 (#1292)
+- Replace once_cell dependency by std lib (#1119)
+
+## 📚 Documentation
+
+- Update outdated link is test documentation (#1289)
+- Describe use of encoding module (#1322)
+- Update the readme MSRV to the actual number (#1331)
+- Update URLs after manual review (#1336)
+- Answer why fields are wrapped in option (#1358)
+
+## 🎨 Styling
+
+- Add spaces to derive arguments in generated code (#1290)
+- Use variables directly in the `format!` string (#1293)
+- Remove unneeded lint allow statements (#1326)
+- Remove allocation in tests (#1332)
+- Simplify DecodeError description to an enum (#1330)
+- Use variables directly in the `format!` string (#1361)
+- Fix typo in prost/src/encoding.rs (#1369)
+
+## 🧪 Testing
+
+- Rename package of `ident_conversion` (#1291)
+- Add test for split buffer varint decoding (#1321)
+- Add descriptive reason of test failure (#1320)
+- Additionally test `decode_varint_slice` with roundtrips (#1325)
+- *(result_struct)* Move tests to separate module (#1333)
+- *(proto3_presence)* Move test to separate module (#1334)
+- *(result_enum)* Move test to separate module (#1342)
+- *(option_enum)* Move test to separate module (#1344)
+- *(option_struct)* Move tests to separate module (#1345)
+- *(message_encoding)* Roundtrip `Coumpound` (#1365)
+- *(no_unused_results)* Add roundtrip for Test message (#1364)
+- *(ServiceGenerator)* Verify the content of all generated files (#1357)
+- *(derive_copy)* Allow dead code (#1362)
+- Always choose macOS 14 (#1324)
+
+## ⚙️ Miscellaneous Tasks
+
+- Replace duplicate README by a symlink (#1303)
+- Add `cargo-semver-checks` (#1337)
+
+# Prost version 0.14.1
+
+_PROST!_ is a [Protocol Buffers](https://protobuf.dev/) implementation for the [Rust Language](https://www.rust-lang.org/). `prost` generates simple, idiomatic Rust code from `proto2` and `proto3` files.
+
+## ⚠️ Revert emission of `rerun` commands
+
+Version 0.14.1 reverts the emission of `rerun` commands. Other than this change, it is identical to 0.14.0.
+
+In version 0.14.0, `prost-build` began emitting `rerun` commands. While intended to improve build correctness, this change caused regressions for some users—for example, those generating `protos` from an `includes` directory. These edge cases are difficult to address reliably, so the change has been rolled back in 0.14.1.
+
+For more details, see [issue #1296](https://github.com/tokio-rs/prost/issues/1296).
+
+## Breaking changes
+- prost: Relax Message Debug trait bound (#1147)
+
+  BREAKING CHANGE: `trait Debug` was a supertrait of `trait Message`. This is no longer required by `prost`. If your code relies on `trait Debug` being implemented for every `impl Message`, you must now explicitly state that you require both Debug and Message. For example: `where M: Debug + Message`
+
+- prost: Remove prost-derive feature (#1247)
+
+  BREAKING CHANGE: Feature flag `prost-derive` is renamed to `derive`. Please rename any usage of `prost-derive` feature in your `Cargo.toml`.
+
+- prost-build: Prevent repeated fields to be boxed (#1237)
+
+  BREAKING CHANGE: A repeated field that is manually marked as boxed was typed as `Vec<Box<T>>`. Those fields are now simply typed as `Vec<T>` to prevent double indirection. The `boxed` configuration is effectively ignored for repeated fields.
+
+- prost-build: Make `type_name_domain` cumulative (#1228)
+
+  BREAKING CHANGE: The configuration for domain names of messages is now cumulative. All calls to `prost_build::Config::type_name_domain` are now concatenated. The previous behavior was that only the arguments of the last call were used. If you do multiple calls to type_name_domain, you need to remove all but the last call to maintain the same behavior.
+
+- prost-build: Derive Eq and Hash trait for messages where possible (#1175)
+
+  BREAKING CHANGE: `prost-build` will automatically derive `trait Eq` and `trait Hash` for types where all field support those as well. If you manually `impl Eq` and/or `impl Hash` for generated types, then you need to remove the manual implementation. If you use `type_attribute` to `derive(Eq)` and/or `derive(Hash)`, then you need to remove those.
+
+## Features
+
+- prost-types: Implement conversion `Duration` to/from `chrono::TimeDelta` (#1236)
+- prost-build: Prepare for 2024 keyword `gen` (#1257)
+
+## Dependencies
+
+- *(deps)* Update pulldown-cmark to 0.13 (#1259)
+- *(deps)* update criterion requirement from 0.5 to 0.6 (#1280)
+
+## Documentation
+
+- Update dead link LICENSE in `prost-types/README.md` (#1262)
+
+## Styling
+- Use DoubleEndedIterator::next_back (#1255)
+- Fix typo (#1260)
+
+## Testing
+
+- Run tests using edition 2024 (#1254)
+- Run clippy with edition 2024 enabled (#1256)
+
+# Prost version 0.14.0
+
+_PROST!_ is a [Protocol Buffers](https://protobuf.dev/) implementation for the [Rust Language](https://www.rust-lang.org/). `prost` generates simple, idiomatic Rust code from `proto2` and `proto3` files.
+
+## Breaking changes
+- prost: Relax Message Debug trait bound (#1147)
+
+  BREAKING CHANGE: `trait Debug` was a supertrait of `trait Message`. This is no longer required by `prost`. If your code relies on `trait Debug` being implemented for every `impl Message`, you must now explicitly state that you require both Debug and Message. For example: `where M: Debug + Message`
+
+- prost: Remove prost-derive feature (#1247)
+
+  BREAKING CHANGE: Feature flag `prost-derive` is renamed to `derive`. Please rename any usage of `prost-derive` feature in your `Cargo.toml`.
+
+- prost-build: Emit `rerun` commands (#1140)
+
+  BREAKING CHANGE: Previously `cargo` assumed it had to rerun `build.rs` if any files in the project changed. `prost-build` will now emit `rerun` commands, which means only the explicitly marked files cause a rerun. If your `build.rs` is dependent on any other file paths than those given to `prost-build`, then your `build.rs` needs to emit `rerun` commands as well.
+
+- prost-build: Prevent repeated fields to be boxed (#1237)
+
+  BREAKING CHANGE: A repeated field that is manually marked as boxed was typed as `Vec<Box<T>>`. Those fields are now simply typed as `Vec<T>` to prevent double indirection. The `boxed` configuration is effectively ignored for repeated fields.
+
+- prost-build: Make `type_name_domain` cumulative (#1228)
+
+  BREAKING CHANGE: The configuration for domain names of messages is now cumulative. All calls to `prost_build::Config::type_name_domain` are now concatenated. The previous behavior was that only the arguments of the last call were used. If you do multiple calls to type_name_domain, you need to remove all but the last call to maintain the same behavior.
+
+- prost-build: Derive Eq and Hash trait for messages where possible (#1175)
+
+  BREAKING CHANGE: `prost-build` will automatically derive `trait Eq` and `trait Hash` for types where all field support those as well. If you manually `impl Eq` and/or `impl Hash` for generated types, then you need to remove the manual implementation. If you use `type_attribute` to `derive(Eq)` and/or `derive(Hash)`, then you need to remove those.
+
+## Features
+
+- prost-types: Implement conversion `Duration` to/from `chrono::TimeDelta` (#1236)
+- prost-build: Prepare for 2024 keyword `gen` (#1257)
+
+## Dependencies
+
+- *(deps)* Update pulldown-cmark to 0.13 (#1259)
+- *(deps)* update criterion requirement from 0.5 to 0.6 (#1280)
+
+## Documentation
+
+- Update dead link LICENSE in `prost-types/README.md` (#1262)
+
+## Styling
+- Use DoubleEndedIterator::next_back (#1255)
+- Fix typo (#1260)
+
+## Testing
+
+- Run tests using edition 2024 (#1254)
+- Run clippy with edition 2024 enabled (#1256)
+
+# Prost version 0.13.5
+
+_PROST!_ is a [Protocol Buffers](https://protobuf.dev/) implementation for the [Rust Language](https://www.rust-lang.org/). `prost` generates simple, idiomatic Rust code from `proto2` and `proto3` files.
+
+## Features
+
+- prost-types: Derive Arbitrary (#1188)
+
+## Documentation
+
+- Use intra doc links instead of HTML tags (#1219)
+
+## Dependencies
+
+- Update pulldown-cmark-to-cmark requirement from >=16, <=19 to >=16, <=20 (#1206)
+- Update itertools requirement from >=0.10, <=0.13 to >=0.10, <=0.14 (#1222)
+- Update petgraph requirement to include 0.7 (#1226)
+- Update rand requirement from 0.8 to 0.9 (#1233)
+- Bump clippy to 1.83 (#1220)
+- Update flake.lock (#1216)
+
+## Styling
+
+- Replace unnecessary `map_or` (#1221)
+- prost-build: Use enum getter (#1238)
+
+## Testing
+
+- default_enum_value: Move tests to separate module (#1198)
+- nesting: Move tests to separate module (#1218)
+- recursive_oneof: Move tests to separate module (#1225)
+- boxed_field: Box an oneof field (#1235)
+- groups: Move tests to separate module (#1234)
+- default_string_escape: Move tests to separate module (#1239)
+- Move DecodeError tests closer to the implementation (#1227)
+
 # Prost version 0.13.4
 
-_PROST!_ is a [Protocol Buffers](https://developers.google.com/protocol-buffers/) implementation for the [Rust Language](https://www.rust-lang.org/). `prost` generates simple, idiomatic Rust code from `proto2` and `proto3` files.
+_PROST!_ is a [Protocol Buffers](https://protobuf.dev/) implementation for the [Rust Language](https://www.rust-lang.org/). `prost` generates simple, idiomatic Rust code from `proto2` and `proto3` files.
 
 ## Features
 
@@ -38,7 +260,7 @@ _PROST!_ is a [Protocol Buffers](https://developers.google.com/protocol-buffers/
 
 # Prost version 0.13.3
 
-_PROST!_ is a [Protocol Buffers](https://developers.google.com/protocol-buffers/) implementation for the [Rust Language](https://www.rust-lang.org/). `prost` generates simple, idiomatic Rust code from `proto2` and `proto3` files.
+_PROST!_ is a [Protocol Buffers](https://protobuf.dev/) implementation for the [Rust Language](https://www.rust-lang.org/). `prost` generates simple, idiomatic Rust code from `proto2` and `proto3` files.
 
 
 ### Features
@@ -77,7 +299,7 @@ _PROST!_ is a [Protocol Buffers](https://developers.google.com/protocol-buffers/
 
 # Prost version 0.13.2
 
-_PROST!_ is a [Protocol Buffers](https://developers.google.com/protocol-buffers/) implementation for the [Rust Language](https://www.rust-lang.org/). `prost` generates simple, idiomatic Rust code from `proto2` and `proto3` files.
+_PROST!_ is a [Protocol Buffers](https://protobuf.dev/) implementation for the [Rust Language](https://www.rust-lang.org/). `prost` generates simple, idiomatic Rust code from `proto2` and `proto3` files.
 
 ## Features
 
@@ -131,7 +353,7 @@ _PROST!_ is a [Protocol Buffers](https://developers.google.com/protocol-buffers/
 
 # Prost version 0.13.1
 
-_PROST!_ is a [Protocol Buffers](https://developers.google.com/protocol-buffers/) implementation for the [Rust Language](https://www.rust-lang.org/). `prost` generates simple, idiomatic Rust code from `proto2` and `proto3` files.
+_PROST!_ is a [Protocol Buffers](https://protobuf.dev/) implementation for the [Rust Language](https://www.rust-lang.org/). `prost` generates simple, idiomatic Rust code from `proto2` and `proto3` files.
 
 ## Bug fixes
 
@@ -141,7 +363,7 @@ _PROST!_ is a [Protocol Buffers](https://developers.google.com/protocol-buffers/
 
 **note**: this version was yanked in favor of 0.13.1
 
-_PROST!_ is a [Protocol Buffers](https://developers.google.com/protocol-buffers/) implementation for the [Rust Language](https://www.rust-lang.org/). `prost` generates simple, idiomatic Rust code from `proto2` and `proto3` files.
+_PROST!_ is a [Protocol Buffers](https://protobuf.dev/) implementation for the [Rust Language](https://www.rust-lang.org/). `prost` generates simple, idiomatic Rust code from `proto2` and `proto3` files.
 
 This major update brings new features and fixes:
 

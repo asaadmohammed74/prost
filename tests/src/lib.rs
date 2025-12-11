@@ -1,8 +1,4 @@
-#![allow(
-    clippy::cognitive_complexity,
-    clippy::module_inception,
-    clippy::unreadable_literal
-)]
+#![allow(clippy::module_inception)]
 #![cfg_attr(not(feature = "std"), no_std)]
 
 #[macro_use]
@@ -14,7 +10,7 @@ cfg_if! {
     if #[cfg(feature = "edition-2015")] {
         extern crate anyhow;
         extern crate core;
-        extern crate prost;
+        pub extern crate prost;
         extern crate prost_types;
         extern crate protobuf;
         #[cfg(test)]
@@ -23,6 +19,8 @@ cfg_if! {
         extern crate tempfile;
     }
 }
+
+pub use prost as reexported_prost;
 
 pub mod decode_error;
 pub mod extern_paths;
@@ -34,8 +32,6 @@ pub mod unittest;
 mod bootstrap;
 #[cfg(test)]
 mod debug;
-#[cfg(test)]
-mod deprecated_field;
 #[cfg(test)]
 mod derive_copy;
 #[cfg(test)]
@@ -72,31 +68,32 @@ mod default_enum_value;
 #[cfg(test)]
 mod nesting;
 
-mod test_enum_named_option_value {
-    include!(concat!(env!("OUT_DIR"), "/myenum.optionn.rs"));
-}
+#[cfg(test)]
+mod recursive_oneof;
 
-mod test_enum_named_result_value {
-    include!(concat!(env!("OUT_DIR"), "/myenum.result.rs"));
-}
+#[cfg(test)]
+mod groups;
 
-mod test_result_named_option_value {
-    include!(concat!(env!("OUT_DIR"), "/mystruct.optionn.rs"));
-}
+#[cfg(test)]
+mod default_string_escape;
 
-mod test_result_named_result_value {
-    include!(concat!(env!("OUT_DIR"), "/mystruct.result.rs"));
-}
+#[cfg(test)]
+mod ident_conversion;
 
-pub mod foo {
-    pub mod bar_baz {
-        include!(concat!(env!("OUT_DIR"), "/foo.bar_baz.rs"));
-    }
-}
+#[cfg(test)]
+mod oneof_name_conflict;
 
-pub mod recursive_oneof {
-    include!(concat!(env!("OUT_DIR"), "/recursive_oneof.rs"));
-}
+#[cfg(test)]
+mod option_enum;
+
+#[cfg(test)]
+mod result_enum;
+
+#[cfg(test)]
+mod option_struct;
+
+#[cfg(test)]
+mod result_struct;
 
 /// Also for testing custom attributes, but on oneofs.
 ///
@@ -107,19 +104,10 @@ pub mod oneof_attributes {
     include!(concat!(env!("OUT_DIR"), "/foo.custom.one_of_attrs.rs"));
 }
 
-pub mod groups {
-    include!(concat!(env!("OUT_DIR"), "/groups.rs"));
-}
+#[cfg(test)]
+mod proto3_presence;
 
-pub mod proto3 {
-    pub mod presence {
-        include!(concat!(env!("OUT_DIR"), "/proto3.presence.rs"));
-    }
-}
-
-pub mod default_string_escape {
-    include!(concat!(env!("OUT_DIR"), "/default_string_escape.rs"));
-}
+use core::fmt::Debug;
 
 #[cfg(not(feature = "std"))]
 use alloc::vec::Vec;
@@ -227,7 +215,7 @@ where
 /// Generic roundtrip serialization check for messages.
 pub fn check_message<M>(msg: &M)
 where
-    M: Message + Default + PartialEq,
+    M: Debug + Message + Default + PartialEq,
 {
     let expected_len = msg.encoded_len();
 
@@ -262,10 +250,8 @@ where
 #[cfg(test)]
 mod tests {
 
-    use alloc::collections::{BTreeMap, BTreeSet};
+    use alloc::collections::BTreeSet;
     use alloc::vec;
-    #[cfg(not(feature = "std"))]
-    use alloc::{boxed::Box, string::ToString};
 
     use super::*;
 
@@ -301,149 +287,16 @@ mod tests {
     }
 
     #[test]
-    fn test_ident_conversions() {
-        let msg = foo::bar_baz::FooBarBaz {
-            foo_bar_baz: 42,
-            fuzz_busters: vec![foo::bar_baz::foo_bar_baz::FuzzBuster {
-                t: BTreeMap::<i32, foo::bar_baz::FooBarBaz>::new(),
-                nested_self: None,
-            }],
-            p_i_e: 0,
-            r#as: 4,
-            r#break: 5,
-            r#const: 6,
-            r#continue: 7,
-            r#else: 8,
-            r#enum: 9,
-            r#false: 10,
-            r#fn: 11,
-            r#for: 12,
-            r#if: 13,
-            r#impl: 14,
-            r#in: 15,
-            r#let: 16,
-            r#loop: 17,
-            r#match: 18,
-            r#mod: 19,
-            r#move: 20,
-            r#mut: 21,
-            r#pub: 22,
-            r#ref: 23,
-            r#return: 24,
-            r#static: 25,
-            r#struct: 26,
-            r#trait: 27,
-            r#true: 28,
-            r#type: 29,
-            r#unsafe: 30,
-            r#use: 31,
-            r#where: 32,
-            r#while: 33,
-            r#dyn: 34,
-            r#abstract: 35,
-            r#become: 36,
-            r#box: 37,
-            r#do: 38,
-            r#final: 39,
-            r#macro: 40,
-            r#override: 41,
-            r#priv: 42,
-            r#typeof: 43,
-            r#unsized: 44,
-            r#virtual: 45,
-            r#yield: 46,
-            r#async: 47,
-            r#await: 48,
-            r#try: 49,
-            self_: 50,
-            super_: 51,
-            extern_: 52,
-            crate_: 53,
-        };
-
-        let _ = foo::bar_baz::foo_bar_baz::Self_ {};
-
-        // Test enum ident conversion.
-        let _ = foo::bar_baz::foo_bar_baz::StrawberryRhubarbPie::Foo;
-        let _ = foo::bar_baz::foo_bar_baz::StrawberryRhubarbPie::Bar;
-        let _ = foo::bar_baz::foo_bar_baz::StrawberryRhubarbPie::FooBar;
-        let _ = foo::bar_baz::foo_bar_baz::StrawberryRhubarbPie::FuzzBuster;
-        let _ = foo::bar_baz::foo_bar_baz::StrawberryRhubarbPie::NormalRustEnumCase;
-
-        let mut buf = Vec::new();
-        msg.encode(&mut buf).expect("encode");
-        roundtrip::<foo::bar_baz::FooBarBaz>(&buf).unwrap();
-    }
-
-    #[test]
     fn test_custom_type_attributes() {
         // We abuse the ident conversion protobuf for the custom attribute additions. We placed
         // `Ord` on the FooBarBaz (which is not implemented by ordinary messages).
         let mut set1 = BTreeSet::new();
-        let msg1 = foo::bar_baz::FooBarBaz::default();
+        let msg1 = ident_conversion::bar_baz::FooBarBaz::default();
         set1.insert(msg1);
         // Similar, but for oneof fields
         let mut set2 = BTreeSet::new();
         let msg2 = oneof_attributes::Msg::default();
         set2.insert(msg2.field);
-    }
-
-    #[test]
-    fn test_deep_nesting_oneof() {
-        fn build_and_roundtrip(depth: usize) -> Result<(), prost::DecodeError> {
-            use crate::recursive_oneof::{a, A, C};
-
-            let mut a = Box::new(A {
-                kind: Some(a::Kind::C(C {})),
-            });
-            for _ in 0..depth {
-                a = Box::new(A {
-                    kind: Some(a::Kind::A(a)),
-                });
-            }
-
-            let mut buf = Vec::new();
-            a.encode(&mut buf).unwrap();
-            A::decode(buf.as_slice()).map(|_| ())
-        }
-
-        assert!(build_and_roundtrip(99).is_ok());
-        assert!(build_and_roundtrip(100).is_err());
-    }
-
-    #[test]
-    fn test_deep_nesting_group() {
-        fn build_and_roundtrip(depth: usize) -> Result<(), prost::DecodeError> {
-            use crate::groups::{nested_group2::OptionalGroup, NestedGroup2};
-
-            let mut a = NestedGroup2::default();
-            for _ in 0..depth {
-                a = NestedGroup2 {
-                    optionalgroup: Some(Box::new(OptionalGroup {
-                        nested_group: Some(a),
-                    })),
-                };
-            }
-
-            let mut buf = Vec::new();
-            a.encode(&mut buf).unwrap();
-            NestedGroup2::decode(buf.as_slice()).map(|_| ())
-        }
-
-        assert!(build_and_roundtrip(50).is_ok());
-        assert!(build_and_roundtrip(51).is_err());
-    }
-
-    #[test]
-    fn test_recursive_oneof() {
-        use crate::recursive_oneof::{a, A, B, C};
-        let _ = A {
-            kind: Some(a::Kind::B(Box::new(B {
-                a: Some(Box::new(A {
-                    kind: Some(a::Kind::C(C {})),
-                })),
-            }))),
-        };
     }
 
     #[test]
@@ -454,99 +307,6 @@ mod tests {
         // https://github.com/tokio-rs/prost/issues/267
         let buf = vec![b'C'; 1 << 20];
         <() as Message>::decode(&buf[..]).err().unwrap();
-    }
-
-    #[test]
-    fn test_default_string_escape() {
-        let msg = default_string_escape::Person::default();
-        assert_eq!(msg.name, r#"["unknown"]"#);
-    }
-
-    #[test]
-    fn test_group() {
-        // optional group
-        let msg1_bytes = &[0x0B, 0x10, 0x20, 0x0C];
-
-        let msg1 = groups::Test1 {
-            groupa: Some(groups::test1::GroupA { i2: Some(32) }),
-        };
-
-        let mut bytes = Vec::new();
-        msg1.encode(&mut bytes).unwrap();
-        assert_eq!(&bytes, msg1_bytes);
-
-        // skip group while decoding
-        let data: &[u8] = &[
-            0x0B, // start group (tag=1)
-            0x30, 0x01, // unused int32 (tag=6)
-            0x2B, 0x30, 0xFF, 0x01, 0x2C, // unused group (tag=5)
-            0x10, 0x20, // int32 (tag=2)
-            0x0C, // end group (tag=1)
-        ];
-        assert_eq!(groups::Test1::decode(data), Ok(msg1));
-
-        // repeated group
-        let msg2_bytes: &[u8] = &[
-            0x20, 0x40, 0x2B, 0x30, 0xFF, 0x01, 0x2C, 0x2B, 0x30, 0x01, 0x2C, 0x38, 0x64,
-        ];
-
-        let msg2 = groups::Test2 {
-            i14: Some(64),
-            groupb: vec![
-                groups::test2::GroupB { i16: Some(255) },
-                groups::test2::GroupB { i16: Some(1) },
-            ],
-            i17: Some(100),
-        };
-
-        let mut bytes = Vec::new();
-        msg2.encode(&mut bytes).unwrap();
-        assert_eq!(bytes.as_slice(), msg2_bytes);
-
-        assert_eq!(groups::Test2::decode(msg2_bytes), Ok(msg2));
-    }
-
-    #[test]
-    fn test_group_oneof() {
-        let msg = groups::OneofGroup {
-            i1: Some(42),
-            field: Some(groups::oneof_group::Field::S2("foo".to_string())),
-        };
-        check_message(&msg);
-
-        let msg = groups::OneofGroup {
-            i1: Some(42),
-            field: Some(groups::oneof_group::Field::G(groups::oneof_group::G {
-                i2: None,
-                s1: "foo".to_string(),
-                t1: None,
-            })),
-        };
-        check_message(&msg);
-
-        let msg = groups::OneofGroup {
-            i1: Some(42),
-            field: Some(groups::oneof_group::Field::G(groups::oneof_group::G {
-                i2: Some(99),
-                s1: "foo".to_string(),
-                t1: Some(groups::Test1 {
-                    groupa: Some(groups::test1::GroupA { i2: None }),
-                }),
-            })),
-        };
-        check_message(&msg);
-
-        check_message(&groups::OneofGroup::default());
-    }
-
-    #[test]
-    fn test_proto3_presence() {
-        let msg = proto3::presence::A {
-            b: Some(42),
-            foo: Some(proto3::presence::a::Foo::C(13)),
-        };
-
-        check_message(&msg);
     }
 
     #[test]
